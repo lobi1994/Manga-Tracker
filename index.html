@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Manga Tracker</title>
 <style>html:not(.mt-ready) body{visibility:hidden}</style>
-<script>window.mtMarks=[];window.mtMark=function(n){window.mtMarks.push([n,performance.now()])};(function(){var V="v2.16.0",d=document.documentElement,hold=false,want=false,touched=false;
+<script>window.mtMarks=[];window.mtMark=function(n){window.mtMarks.push([n,performance.now()])};(function(){var V="v2.16.1",d=document.documentElement,hold=false,want=false,touched=false;
 var D=window.mtDiag={vis0:document.visibilityState,visAt:null,chkAt:null,gap:0,gapAt:0},hb=performance.now();
 var iv=setInterval(function(){var n=performance.now();if(n>20000){clearInterval(iv);return}if(n-hb>D.gap){D.gap=n-hb;D.gapAt=hb}hb=n},100);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&D.visAt==null)D.visAt=performance.now()});
@@ -1638,7 +1638,7 @@ window.mtMark&&mtMark(4);
 window.mtMark&&mtMark(5);
 /* App version shown at the bottom of every page; raise it with every update and note it in the change log */
 (function(){
-  var APP_VERSION = 'v2.16.0', APP_DATE = '02.12.2026';
+  var APP_VERSION = 'v2.16.1', APP_DATE = '02.12.2026';
   var f = document.createElement('div');
   f.id = 'appVersion';
   f.textContent = 'Manga Tracker ' + APP_VERSION + ' \u00b7 ' + APP_DATE;
@@ -2527,6 +2527,7 @@ window.mtMark&&mtMark(16);
     open: ['Open post \u2197', 'Beitrag \u00f6ffnen \u2197'], reread: ['Read again', 'Neu auslesen'], readNow: ['Read now', 'Jetzt auslesen'],
     pending: ['The titles are being read \u2026 this takes about a minute.', 'Die Titel werden gerade ausgelesen \u2026 das dauert etwa eine Minute.'],
     reading: ['Reading the post \u2026 (up to a minute)', 'Lese den Beitrag \u2026 (bis zu einer Minute)'],
+    login: ['Instagram only shows this post when you are logged in (or it has an age limit). Open it in Safari while logged in: the overlay reads the titles there.', 'Instagram zeigt diesen Beitrag nur angemeldet (oder er hat eine Altersfreigabe). In Safari \u00f6ffnen, w\u00e4hrend du angemeldet bist: Das Overlay liest die Titel dort.'],
     none: ['No titles found. If they are in the comments or only in a video: open the post in Safari, the overlay reads them there.', 'Keine Titel erkannt. Stehen sie in den Kommentaren oder nur im Video: Beitrag in Safari \u00f6ffnen, dort liest sie das Overlay.'],
     add: ['Add', 'Hinzuf\u00fcgen'], skip: ['Don\'t add', 'Nicht hinzuf\u00fcgen'], undo: ['Undo', 'R\u00fcckg\u00e4ngig'],
     added: ['Added \u2713', 'Hinzugef\u00fcgt \u2713'], skipped: ['Not added', 'Nicht hinzugef\u00fcgt'], inList: ['Already in your list', 'Schon in deiner Liste'],
@@ -2595,7 +2596,7 @@ window.mtMark&&mtMark(16);
     }
     if (busy[x.url]) h += '<div class="note" style="margin-top:8px">' + tx('reading') + '</div>';
     else if (!x.read && x.status === 'offen') h += '<div class="note" style="margin-top:8px">' + tx('pending') + '</div>';
-    else if (/^Fehler/.test(x.read || '')) h += '<div class="igwarn" style="margin-top:8px">' + esc(x.read) + '</div><div class="note">' + tx('none') + '</div>';
+    else if (/^Fehler/.test(x.read || '')) h += '<div class="igwarn" style="margin-top:8px">' + esc(x.read) + '</div><div class="note">' + tx(/nicht lesbar/.test(x.read) ? 'login' : 'none') + '</div>';
     else if (x.read && !(x.cand && x.cand.length)) h += '<div class="note" style="margin-top:8px">' + tx('none') + '</div>';
     // v2.11.1: titles that are already in your list take one line together; the cards are for what you still have to decide
     var mine = (x.cand || []).filter(function (c) { return c.inList && !c.state; });

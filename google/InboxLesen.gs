@@ -259,7 +259,9 @@ function igTitel_(ocr, caption, ende, bilder, video, ocrFehler) {
   const worte = function (q) { return titelNorm_(q).split(' ').filter(Boolean); };
   const nimm = function (q, f, src, post) {
     const title = f ? (f.mine ? f.mine.title : f.title) : igSchoen_(q), n = titelNorm_(title);
-    if (!n || doppelt[n]) return; doppelt[n] = 1;
+    if (!n || doppelt[n]) return;
+    if (!f && igWerbung_(q)) return;                                    // nicht gefunden und wie eine Überschrift: kein Vorschlag
+    doppelt[n] = 1;
     if (!f) cand.push({ q: q, title: title, type: '', year: '', latest: null, completed: false, image: '', link: '', sure: false, nohit: true, inList: null, src: src, post: post, state: '' });
     else if (f.mine) cand.push({ q: q, title: title, type: '', year: '', latest: f.mine.latest, completed: false, image: f.mine.image || '', link: '', sure: true, inList: title, src: src, post: post, state: '' });
     else cand.push({ q: q, title: title, type: f.type, year: f.year, latest: f.latest, completed: f.completed, image: f.image, link: f.link, sure: f.p >= 0.9, inList: eigen[n] ? eigen[n].title : null, src: src, post: post, state: '' });
@@ -311,7 +313,7 @@ function igTitel_(ocr, caption, ende, bilder, video, ocrFehler) {
   });
   const note = Utilities.formatDate(new Date(), TZ, 'dd.MM.yyyy HH:mm') + ' · ' + bilder + ' Bilder, ' + ocr.length + ' mit Text · '
     + cand.filter(function (c) { return !c.nohit; }).length + ' Titel gefunden, ' + cand.filter(function (c) { return c.nohit; }).length + ' nicht in AniList, ' + gesucht + ' gesucht'
-    + (video ? ' · Video' : '') + (ocrFehler && !ocr.length ? ' · Texterkennung: ' + ocrFehler : '');
+    + (bilder === 1 ? ' · nur 1 Bild gelesen (bei mehreren Bildern fehlen die anderen)' : '') + (video ? ' · Video' : '') + (ocrFehler && !ocr.length ? ' · Texterkennung: ' + ocrFehler : '');
   return { cand: cand.slice(0, 80), note: note, text: ocr.map(function (t, i) { return '[Bild ' + (i + 1) + ']\n' + t; }).join('\n\n').slice(0, 20000) };
 }
 
@@ -449,6 +451,16 @@ function igClean_(t) {
   for (let k = 0; k < 4; k++) t = t.replace(tail, '').replace(head, '').replace(/\s+[|Il1]\s*$/, '');
   return t.replace(/[\s\-–—|•·:,/]+$/g, '').replace(/^[\s\-–—|•·:,/]+/g, '').replace(/\s+/g, ' ').trim();
 }
+/** Werbe- und Überschriftentexte, die kein Serientitel sind: „Try These Two Manhwas“, „www.…“,
+ *  „++ Peak Plot New Gen Manhwa with God Tier Potential“. Sie stehen oft auf dem ersten Bild eines Beitrags. */
+const IG_WERBUNG = new RegExp('\\b(?:try (?:these|this|out)|must[- ]read|god[- ]tier|new gen|next gen|underrated|hidden gems?|you (?:need|should|must|have to|will)|worth (?:reading|a read|your)|better than|similar to|series like|if you (?:like|liked|love)|peak (?:plot|story|fiction|manhwa|manhua)|top \\d+|best (?:of|manhwas?|manhuas?|mangas?)|binge|swipe|read (?:these|this|now)|(?:manhwas|manhuas|mangas|webtoons)|(?:two|three|four|five|six|seven|eight|nine|ten|\\d+) (?:manhwa|manhua|manga|webtoon))\\b', 'i');
+function igWerbung_(t) {
+  t = String(t || '');
+  if (/(?:^|\s)www\b|\bwww\.|https?:|@|\.(?:com|net|org|io|co|app)\b/i.test(t)) return true;      // Adressen und Account-Namen
+  if (/^\s*[+*#]{2,}/.test(t)) return true;                                                           // „++ …“ ist eine Überschrift
+  if (IG_WERBUNG.test(t)) return true;
+  return t.split(/\s+/).length >= 4 && /\b(?:manhwa|manhua|webtoon)\b/i.test(t);                       // lange Zeile mit „Manhwa“ ist ein Satz, kein Titel
+}
 const IG_TAGNOISE = /manhwa|manga|manhua|webtoon|anime|otaku|recommend|reels?|fyp|foryou|explore|viral|trend|edit|amv|follow/i;
 const IG_KEIN_TEIL = /^(ongoing|completed?|finished|hiatus|dropped|cancell?ed|chapters?|episodes?|new|hot|top|best|status|rating|genres?|type|manhwa|manga|manhua|webtoons?|comics?|recommendations?|author|artist|story|art|summary|synopsis|release|published)$/i;
 function igKandidaten_(list, ocr, alles) {
@@ -459,7 +471,7 @@ function igKandidaten_(list, ocr, alles) {
     t = String(t || '').replace(/[\u{1F000}-\u{1FFFF}☀-➿️]/gu, '')
       .replace(/^[\s\d.\-–—:)•*#"“„'«»]+|[\s"“”'»«.,!?:;(\-–—]+$/g, '').replace(/\s+/g, ' ').trim()
       .replace(/^(?:name|title|titel|manhwa|manga|manhua|webtoon)\s*[:\-–]\s*/i, '');
-    if (t.length < 3 || t.length > 90 || IG_NOISE.test(t) || /^\d+$/.test(t) || igIsInfo_(t)) return;
+    if (t.length < 3 || t.length > 90 || IG_NOISE.test(t) || /^\d+$/.test(t) || igIsInfo_(t) || igWerbung_(t)) return;
     if (/\b(likes?|comments?|gefällt|kommentare)\b/i.test(t) && /\d/.test(t)) return;
     if (/\b(need to read|must read|you should|top \d+|best \w+ (?:manhwa|manga)|recommend|empfehl|part \d+)\b/i.test(t)) return;
     const k = t.toLowerCase();
