@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Manga Tracker</title>
 <style>html:not(.mt-ready) body{visibility:hidden}</style>
-<script>window.mtMarks=[];window.mtMark=function(n){window.mtMarks.push([n,performance.now()])};(function(){var V="v2.15.1",d=document.documentElement,hold=false,want=false,touched=false;
+<script>window.mtMarks=[];window.mtMark=function(n){window.mtMarks.push([n,performance.now()])};(function(){var V="v2.16.0",d=document.documentElement,hold=false,want=false,touched=false;
 var D=window.mtDiag={vis0:document.visibilityState,visAt:null,chkAt:null,gap:0,gapAt:0},hb=performance.now();
 var iv=setInterval(function(){var n=performance.now();if(n>20000){clearInterval(iv);return}if(n-hb>D.gap){D.gap=n-hb;D.gapAt=hb}hb=n},100);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible"&&D.visAt==null)D.visAt=performance.now()});
@@ -609,7 +609,7 @@ const I18N={
   igBtn:"📥 Instagram ideas",igTitle:"Shared from Instagram",igEmpty:"Nothing shared yet. In Instagram: Share → Manga merken.",igOpen:"Open ↗",igSt:{offen:"open",erledigt:"added",verworfen:"not interested"},
   recNone:"No recommendations yet. Tap “Update recommendations” – the first run takes a few minutes.",recEmpty:"Nothing matches these filters.",
   recFor:"Recommended for you",recSeq:"Sequels & side stories of your series",recWhy:t=>`because you liked ${t}`,recSeqWhy:(t,r)=>`${({SEQUEL:"sequel",PREQUEL:"prequel",SIDE_STORY:"side story",SPIN_OFF:"spin-off"})[r]||"related"} of ${t}`,
-  recAdd:"+ Add to list",recNo:"Not interested",recAdded:t=>`${t} added`,recCh:(n,a)=>`${a?"approx. ":""}${n} ch.`,recDesc:"Description",recAvgLbl:n=>`${n}% on AniList`,recMore:"More",recLess:"Less",recErrTitle:"Couldn\u2019t load recommendations",
+  recAdd:"+ Add to list",recNo:"Not interested",recAdded:t=>`${t} added`,recCh:(n,a)=>`${a?"approx. ":""}${n} ch.`,recDesc:"Description",recAvgLbl:n=>`${n}% on AniList`,recMore:"More",recSearch:"Search",recLess:"Less",recErrTitle:"Couldn\u2019t load recommendations",
   fileDownload:"Download",xlsxBtn:"⤓ Excel",xlsxTitle:"Export as Excel",xlsxHint:"Sorted by rating, series without a rating by last read.",xlsxCols:["No.","Title","Rating","Chapters released so far"],xlsxFail:"The Excel file couldn't be created.",
   muCheck:"Check match",muQ:t=>`Is this the right series on AniList: <b>${t}</b>?`,muYes:"Yes, correct",muNo:"No, wrong",
   altLbl:"Also known as",officialLbl:"Officially on",muLink:"AniList ↗",
@@ -657,7 +657,7 @@ const I18N={
   igBtn:"📥 Instagram-Ideen",igTitle:"Von Instagram geteilt",igEmpty:"Noch nichts geteilt. In Instagram: Teilen → Manga merken.",igOpen:"Öffnen ↗",igSt:{offen:"offen",erledigt:"hinzugefügt",verworfen:"kein Interesse"},
   recNone:"Noch keine Empfehlungen. Tippe auf „Empfehlungen aktualisieren“ – der erste Lauf dauert ein paar Minuten.",recEmpty:"Nichts passt zu diesen Filtern.",
   recFor:"Für dich empfohlen",recSeq:"Fortsetzungen & Ableger deiner Serien",recWhy:t=>`weil dir ${t} gefallen hat`,recSeqWhy:(t,r)=>`${({SEQUEL:"Fortsetzung",PREQUEL:"Vorgeschichte",SIDE_STORY:"Nebengeschichte",SPIN_OFF:"Ableger"})[r]||"verwandt"} von ${t}`,
-  recAdd:"+ In meine Liste",recNo:"Kein Interesse",recAdded:t=>`${t} hinzugefügt`,recCh:(n,a)=>`${a?"ca. ":""}${n} Kap.`,recDesc:"Beschreibung",recAvgLbl:n=>`${n} % bei AniList`,recMore:"Mehr",recLess:"Weniger",recErrTitle:"Empfehlungen konnten nicht geladen werden",
+  recAdd:"+ In meine Liste",recNo:"Kein Interesse",recAdded:t=>`${t} hinzugefügt`,recCh:(n,a)=>`${a?"ca. ":""}${n} Kap.`,recDesc:"Beschreibung",recAvgLbl:n=>`${n} % bei AniList`,recMore:"Mehr",recSearch:"Suche",recLess:"Weniger",recErrTitle:"Empfehlungen konnten nicht geladen werden",
   fileDownload:"Herunterladen",xlsxBtn:"⤓ Excel",xlsxTitle:"Als Excel exportieren",xlsxHint:"Sortiert nach Bewertung, Serien ohne Bewertung nach zuletzt gelesen.",xlsxCols:["Nummer","Name","Bewertung","Bisher veröffentlichte Kapitel"],xlsxFail:"Die Excel-Datei konnte nicht erstellt werden.",
   muCheck:"Zuordnung prüfen",muQ:t=>`Ist das die richtige Serie bei AniList: <b>${t}</b>?`,muYes:"Ja, stimmt",muNo:"Nein, falsch",
   altLbl:"Auch bekannt als",officialLbl:"Offiziell bei",muLink:"AniList ↗",
@@ -1243,6 +1243,8 @@ async function loadRecs(force){
   try{if(force&&window.mtFlushNo)await window.mtFlushNo(); const r=await run(force?"apiEmpfehlungenNeu":"apiEmpfehlungen"); recs=r.items||[]; recUpd=r.updated; recErr=false}catch(e){err(e); if(!recs)recErr=true}
   finally{recLoading=false; $("btnRecNew").disabled=false; renderRecs()}
 }
+/* Google search for the title; "manhwa" is always added so that the comic is found, not an anime */
+function mtSearchUrl(title){return "https://www.google.com/search?q="+encodeURIComponent('"'+title+'" manhwa')}
 function recCard(r){
   const why=r.kind==="sequel"?t("recSeqWhy",...String(r.why).split("|")):(r.why?t("recWhy",String(r.why).split(" | ").join(", ")):"");
   const d=prefs.lang==="de"?(r.descDe||r.desc):(r.desc||r.descDe);
@@ -1253,7 +1255,7 @@ function recCard(r){
     <div class="meta">${r.avg?`<span>${t("recAvgLbl",r.avg)}</span>`:""}${r.chapters?`<span>${t("recCh",r.chapters,r.approx)}</span>`:""}<span>${r.country==="KR"?"Manhwa":r.country==="CN"||r.country==="TW"?"Manhua":esc(r.country)}</span>${r.genres.length?`<span>${esc(r.genres.slice(0,3).join(", "))}</span>`:""}</div>
     ${why?`<div class="why">${esc(why)}</div>`:""}
     ${d?`<p class="desc rdesc">${esc(d)}</p>`:""}
-    <div class="srcs">${d?`<button type="button" class="more" data-ra="more" aria-expanded="false">${t("recMore")}</button>`:""}${r.url?`<a href="${escUrl(r.url)}" target="_blank" rel="noopener">AniList ↗</a>`:""}${offs.map(([s2,u])=>`<a href="${escUrl(u)}" target="_blank" rel="noopener">${esc(s2)} ↗</a>`).join("")}</div>
+    <div class="srcs">${d?`<button type="button" class="more" data-ra="more" aria-expanded="false">${t("recMore")}</button>`:""}${r.url?`<a href="${escUrl(r.url)}" target="_blank" rel="noopener">AniList ↗</a>`:""}<a href="${escUrl(mtSearchUrl(r.title))}" target="_blank" rel="noopener">${t("recSearch")} ↗</a>${offs.map(([s2,u])=>`<a href="${escUrl(u)}" target="_blank" rel="noopener">${esc(s2)} ↗</a>`).join("")}</div>
     <div class="acts"><button type="button" class="primary" data-ra="add">${t("recAdd")}</button><button type="button" data-ra="no">${t("recNo")}</button></div>
   </div></div>`;
 }
@@ -1636,7 +1638,7 @@ window.mtMark&&mtMark(4);
 window.mtMark&&mtMark(5);
 /* App version shown at the bottom of every page; raise it with every update and note it in the change log */
 (function(){
-  var APP_VERSION = 'v2.15.1', APP_DATE = '20.11.2026';
+  var APP_VERSION = 'v2.16.0', APP_DATE = '02.12.2026';
   var f = document.createElement('div');
   f.id = 'appVersion';
   f.textContent = 'Manga Tracker ' + APP_VERSION + ' \u00b7 ' + APP_DATE;
@@ -1776,7 +1778,7 @@ window.mtMark&&mtMark(8);
   I18N.de.goneHint = 'Die Markierung verschwindet von selbst, sobald du einen Link von einer anderen Seite speicherst.';
   function host(i) { try { return new URL(i.overview || i.url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
   function isGone(i) { var g = gone[i.id]; return !!(g && g.host && g.host === host(i)); }
-  function searchUrl(i) { return 'https://www.google.com/search?q=' + encodeURIComponent('"' + i.title + '"'); }
+  function searchUrl(i) { return mtSearchUrl(i.title); }
   window.siteGone = isGone;
   SFLAG.__gone = isGone;
 
